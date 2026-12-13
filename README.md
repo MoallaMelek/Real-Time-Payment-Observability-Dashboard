@@ -199,6 +199,8 @@ docker compose up -d redis
 
 Start from `backend/.env.example` and `frontend/.env.example`. Real `.env` files are ignored by Git.
 
+`VITE_*` values are browser-visible, including `VITE_WS_TOKEN`. Never put a server secret or LLM provider key in the frontend environment. The optional WebSocket token is not a substitute for user authentication or REST authorization; see [deployment boundaries](docs/SECURITY.md#limites-du-déploiement-public).
+
 ---
 
 ## 🧪 Validation
