@@ -20,3 +20,10 @@ Get-ChildItem -Force -Recurse -File -Include *.log,*.dump,*.dmp,*.sqlite,*.sqlit
 python -m pytest backend\tests
 npm --prefix frontend audit
 ```
+
+## Limites du déploiement public
+
+- Les variables `VITE_*` sont accessibles au navigateur après compilation. `VITE_WS_TOKEN` ne doit donc jamais contenir un secret serveur ni une clé de fournisseur LLM.
+- Le jeton WebSocket optionnel ne remplace pas une authentification individuelle ni un contrôle d'accès sur les routes REST. Ne pas exposer la démonstration sur Internet sans vérifier séparément ces protections.
+- Le serveur Vite de développement écoute sur `0.0.0.0` selon `frontend/package.json` : utiliser un réseau de confiance ou limiter son écoute à localhost.
+- Conserver `DATA_SOURCE=mock` et les clés de fournisseurs vides pour une démonstration publique. Ne pas utiliser de données réelles dans les captures ou les journaux.
