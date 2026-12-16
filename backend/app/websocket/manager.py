@@ -93,6 +93,13 @@ class WebSocketManager:
         if writers:
             await asyncio.gather(*writers, return_exceptions=True)
 
+    async def _retire_failed_writer(self, state: _ClientState) -> None:
+        state.stale = True
+        async with self._lock:
+            if self._clients.get(state.websocket) is state:
+                self._clients.pop(state.websocket)
+                self._stale_connections += 1
+
     async def _writer(self, state: _ClientState) -> None:
         while True:
             message = await state.queue.get()
@@ -100,7 +107,7 @@ class WebSocketManager:
             started = perf_counter()
             try:
                 if state.websocket.client_state != WebSocketState.CONNECTED:
-                    state.stale = True
+                    await self._retire_failed_writer(state)
                     return
                 await asyncio.wait_for(state.websocket.send_text(message.payload), timeout=3)
                 send_latency = (perf_counter() - started) * 1000
@@ -112,7 +119,7 @@ class WebSocketManager:
                     self._max_queue_latency_ms = max(self._max_queue_latency_ms, queue_latency)
                     self._max_send_latency_ms = max(self._max_send_latency_ms, send_latency)
             except Exception as exc:
-                state.stale = True
+                await self._retire_failed_writer(state)
                 logger.debug("websocket_send_failed error=%s", type(exc).__name__)
                 return
             finally:

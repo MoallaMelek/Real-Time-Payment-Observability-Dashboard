@@ -55,3 +55,19 @@ class WebSocketManagerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(writer.done())
         self.assertTrue(writer.cancelled())
         self.assertEqual((await manager.metrics())['stale_connections'], 1)
+
+    async def test_failed_writer_is_removed_without_waiting_for_next_broadcast(self) -> None:
+        class BrokenSocket(SlowWebSocket):
+            async def send_text(self, payload: str) -> None:
+                raise RuntimeError("connection lost")
+
+        manager = WebSocketManager()
+        websocket = BrokenSocket()
+        await manager.connect(websocket)
+        writer = manager._clients[websocket].writer
+        await manager.broadcast({"state_version": 1})
+        await asyncio.wait_for(writer, timeout=0.5)
+        self.assertEqual(manager.count, 0)
+        self.assertEqual((await manager.metrics())["stale_connections"], 1)
+        await manager.disconnect(websocket)
+        self.assertEqual((await manager.metrics())["stale_connections"], 1)
