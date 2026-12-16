@@ -43,7 +43,9 @@ class RedisCache:
         payload = json.dumps(value, default=str)
         started = perf_counter()
         try:
-            if ttl_seconds:
+            if ttl_seconds is not None and ttl_seconds <= 0:
+                await self._redis.delete(key)
+            elif ttl_seconds is not None:
                 await self._redis.set(key, payload, ex=ttl_seconds)
             else:
                 await self._redis.set(key, payload)
