@@ -1,4 +1,5 @@
 import time
+from math import ceil
 from collections import defaultdict, deque
 from collections.abc import Callable
 
@@ -32,7 +33,12 @@ class SimpleRateLimitMiddleware(BaseHTTPMiddleware):
             hits.popleft()
 
         if len(hits) >= self.requests_per_minute:
-            return JSONResponse({"detail": "Rate limit exceeded"}, status_code=429)
+            retry_after = max(1, ceil(hits[0] + 60 - now)) if hits else 60
+            return JSONResponse(
+                {"detail": "Rate limit exceeded"},
+                status_code=429,
+                headers={"Retry-After": str(retry_after)},
+            )
 
         hits.append(now)
         return await call_next(request)

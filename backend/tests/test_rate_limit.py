@@ -27,3 +27,14 @@ class RateLimitTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(denied.status_code, 429)
             self.assertNotIn("expired", middleware._hits)
             self.assertIn("active", middleware._hits)
+
+    async def test_retry_after_reports_time_until_first_slot_expires(self):
+        middleware = SimpleRateLimitMiddleware(None, enabled=True, requests_per_minute=1)
+        with patch("app.security.rate_limit.time.monotonic", return_value=100.25):
+            await middleware.dispatch(request("client"), respond)
+        with patch("app.security.rate_limit.time.monotonic", return_value=125.5):
+            response = await middleware.dispatch(request("client"), respond)
+            self.assertEqual(response.status_code, 429)
+            self.assertEqual(response.headers["Retry-After"], "35")
+        with patch("app.security.rate_limit.time.monotonic", return_value=160.25):
+            self.assertEqual((await middleware.dispatch(request("client"), respond)).status_code, 200)
