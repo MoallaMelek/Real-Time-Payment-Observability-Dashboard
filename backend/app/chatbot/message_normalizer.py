@@ -64,8 +64,8 @@ class MessageNormalizer:
         lowered = "".join(char for char in lowered if not unicodedata.combining(char))
         lowered = re.sub(r"\s+", " ", lowered)
         for source, target in cls.PHRASE_REPLACEMENTS:
-            lowered = lowered.replace(source, target)
-        words = re.findall(r"[\w']+|[^\w\s]", lowered, flags=re.UNICODE)
+            lowered = re.sub(r"(?<!\w)" + re.escape(source) + r"(?!\w)", target, lowered)
+        words = re.findall(r"\d+(?:[.,]\d+)+|[\w']+|[^\w\s]", lowered, flags=re.UNICODE)
         normalized_words = [cls.WORD_REPLACEMENTS.get(word, word) for word in words]
         text = " ".join(normalized_words)
         text = re.sub(r"\s+([?.!,;:])", r"\1", text)
