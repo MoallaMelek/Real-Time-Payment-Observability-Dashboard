@@ -23,6 +23,8 @@ class RedisCache:
             try:
                 value = await self._redis.get(key)
             except UnicodeDecodeError:
+                if self.status:
+                    self.status.mark_available(round((perf_counter() - started) * 1000, 2))
                 logger.warning("redis_cache_invalid_encoding key=%s", key)
                 return None
             if self.status:
@@ -69,10 +71,18 @@ class RedisCache:
 
     async def ping(self) -> bool:
         started = perf_counter()
-        await self._redis.ping()
+        try:
+            available = bool(await self._redis.ping())
+        except Exception:
+            if self.status:
+                self.status.mark_connection_failed()
+            raise
         if self.status:
-            self.status.mark_available(round((perf_counter() - started) * 1000, 2))
-        return True
+            if available:
+                self.status.mark_available(round((perf_counter() - started) * 1000, 2))
+            else:
+                self.status.mark_connection_failed()
+        return available
 
     async def close(self) -> None:
         await self._redis.aclose()
