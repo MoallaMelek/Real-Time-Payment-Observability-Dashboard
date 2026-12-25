@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 
 class AnswerSanitizer:
     CODE_MARKERS = (
@@ -32,6 +34,9 @@ class AnswerSanitizer:
             return answer
         if not cls.contains_code(answer):
             return answer
+        # Remove complete and unterminated fenced blocks, including code lines
+        # that do not contain any recognizable language marker.
+        answer = re.sub(r"```[\s\S]*?(?:```|\Z)", "", answer)
         clean_lines = [
             line
             for line in answer.splitlines()
