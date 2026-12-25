@@ -270,6 +270,7 @@ class ConversationMemory:
         state.active_context = {}
         state.current_analysis_context = None
         state.comparison_context = None
+        state.recent_outputs = []
 
     @staticmethod
     def _business_topic(business_query: dict[str, Any]) -> str | None:
