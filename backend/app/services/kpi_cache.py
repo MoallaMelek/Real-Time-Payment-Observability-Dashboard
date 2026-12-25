@@ -79,4 +79,7 @@ class RedisKpiCache:
             return False
 
     async def close(self) -> None:
-        await self._backend.close()
+        try:
+            await self._backend.close()
+        finally:
+            await self._fallback.close()
